@@ -255,7 +255,7 @@ const TOOLS = [
   { name: "yaoye_score", fn: score, desc: "交付前机械检查方案：创意章占比（A ≥ 50%，B ≥ 70%）、方向卡数 ≥ 5、主招不重复、每张卡有借鉴和链接、空词与破折号。",
     props: { text: { type: "string", description: "方案 Markdown 全文" }, file: { type: "string", description: "或本机文件路径（仅本机 MCP）" }, type: { type: "string", enum: ["A", "B"], description: "A 品牌提案型 / B 纯营销型" } } },
 ];
-const INSTRUCTIONS = "瑶叶营销研究院的出方案工具。写营销方案、品牌提案、Big Idea、创意方向时：先调 yaoye_get_doc 读 workflow 并照做；查库用 yaoye_search_methods / yaoye_get_moves / yaoye_get_skill / yaoye_get_brand；交付前用 yaoye_score 自检。";
+const INSTRUCTIONS = "瑶叶营销研究院的出方案工具。写营销方案、品牌提案、Big Idea、创意方向时：先调 yaoye_get_doc 读 workflow 并照做（不需要另装 Skill）。先问用户 4 件事：品牌和产品、人群和目标、要不要联网找新案例（选联网就用你自己的浏览器或搜索找近两年案例并附链接）、交付方式和格式；查库用 yaoye_search_methods / yaoye_get_moves / yaoye_get_skill / yaoye_get_brand；先给 ≥ 5 个创意方向让用户挑，选定后写全案；交付前用 yaoye_score 自检。";
 
 async function callTool(name, args = {}, { remote = false } = {}) {
   const t = TOOLS.find((x) => x.name === name);
@@ -297,6 +297,47 @@ function stdio() {
   });
   process.stderr.write(`瑶叶 MCP ${VERSION} 已启动（stdio）\n`);
 }
+// 可选：同时托管已加密的研究院网站（YAOYE_WWW 指向 publish_pages.py 的输出目录），与 GitHub Pages 一样凭密码进入
+const WWW = process.env.YAOYE_WWW ? path.resolve(process.env.YAOYE_WWW) : "";
+const MIME = { ".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".mjs": "text/javascript; charset=utf-8",
+  ".json": "application/octet-stream", ".md": "text/plain; charset=utf-8", ".txt": "text/plain; charset=utf-8", ".svg": "image/svg+xml", ".png": "image/png",
+  ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp", ".gif": "image/gif", ".avif": "image/avif", ".ico": "image/x-icon",
+  ".woff": "font/woff", ".woff2": "font/woff2", ".ttf": "font/ttf", ".otf": "font/otf", ".mp4": "video/mp4", ".webm": "video/webm", ".mp3": "audio/mpeg" };
+function www(req, res, u) {
+  let rel;
+  try { rel = decodeURIComponent(u.pathname); } catch { rel = u.pathname; }
+  let f = path.resolve(WWW, "." + rel);
+  if (f !== WWW && !f.startsWith(WWW + path.sep)) { res.writeHead(403); return res.end(); }
+  try { if (fs.statSync(f).isDirectory()) f = path.join(f, "index.html"); } catch {}
+  fs.stat(f, (err, st) => {
+    // 大图不打进镜像（Meoo 源码包限 100MB），转到 GitHub Pages 上同一张明文图
+    if ((err || !st.isFile()) && process.env.YAOYE_ASSET_ORIGIN && /\.(webp|jpe?g)$/i.test(rel)) {
+      res.writeHead(302, { location: process.env.YAOYE_ASSET_ORIGIN.replace(/\/$/, "") + u.pathname, "cache-control": "public, max-age=86400" });
+      return res.end();
+    }
+    if (err || !st.isFile()) { res.writeHead(404, { "content-type": "text/plain; charset=utf-8" }); return res.end("页面不存在"); }
+    const ext = path.extname(f).toLowerCase();
+    // 加密文件（json/md 等）一律当二进制下发；HTML 不缓存，换密码后立即生效
+    const mime = MIME[ext] && !(ext === ".md" && !rel.startsWith("/agent/public/")) ? MIME[ext] : "application/octet-stream";
+    res.writeHead(200, { "content-type": mime, "content-length": st.size, "cache-control": ext === ".html" ? "no-cache" : "public, max-age=3600",
+      "x-robots-tag": "noindex, nofollow", "referrer-policy": "no-referrer" });
+    if (req.method === "HEAD") return res.end();
+    fs.createReadStream(f).pipe(res);
+  });
+}
+// 网页上「给 Agent 用」生成的自助密钥：yy_<12 位编号>.<签名>，签名 = HMAC(站点钥匙, "yaoye-agent:"+编号)。
+// 浏览器输对访问密码后本来就有站点钥匙，所以能自己签发；服务端用同一把钥匙验，不需要数据库。
+// 改访问密码 = 全部作废；单独作废某个编号：YAOYE_REVOKED=编号1,编号2
+async function agentKeyOk(t) {
+  const m = /^yy_([A-Za-z0-9]{12})\.([A-Za-z0-9_-]{32})$/.exec(t || "");
+  if (!m) return false;
+  if ((process.env.YAOYE_REVOKED || "").split(",").map((x) => x.trim()).includes(m[1])) return false;
+  let k;
+  try { k = await key(); } catch { return false; }
+  const want = Buffer.from(crypto.createHmac("sha256", k).update("yaoye-agent:" + m[1]).digest("base64url").slice(0, 32));
+  const got = Buffer.from(m[2]);
+  return got.length === want.length && crypto.timingSafeEqual(got, want);
+}
 function serve() {
   const tokens = (process.env.YAOYE_TOKENS || "").split(",").map((s) => s.trim()).filter(Boolean);
   const port = Number(process.env.PORT || 9000);
@@ -305,11 +346,13 @@ function serve() {
     const u = new URL(req.url, "http://x");
     const send = (code, body, type = "application/json; charset=utf-8") => { res.writeHead(code, { "content-type": type, "cache-control": "no-store" }); res.end(body); };
     if (req.method === "GET" && u.pathname === "/health") return send(200, JSON.stringify({ ok: true, version: VERSION, key: !!(process.env.YAOYE_KEY || process.env.YAOYE_PASSWORD), tokens: tokens.length }));
+    if (u.pathname === "/api/mcp") u.pathname = "/mcp";
+    if (u.pathname !== "/mcp" && (req.method === "GET" || req.method === "HEAD") && WWW) return www(req, res, u);
     if (req.method === "GET" && (u.pathname === "/" || u.pathname === "/llms.txt")) return send(200, guide(), "text/plain; charset=utf-8");
     if (u.pathname !== "/mcp") return send(404, JSON.stringify({ error: "not found" }));
     if (req.method !== "POST") { res.writeHead(405, { allow: "POST" }); return res.end(); }
     const auth = (req.headers.authorization || "").replace(/^Bearer\s+/i, "") || req.headers["x-yaoye-key"] || u.searchParams.get("key") || "";
-    if (!tokens.length || !tokens.includes(auth)) return send(401, JSON.stringify({ jsonrpc: "2.0", id: null, error: { code: -32001, message: "缺少或无效的瑶叶密钥（Authorization: Bearer <密钥>）" } }));
+    if (!tokens.includes(auth) && !(await agentKeyOk(auth))) return send(401, JSON.stringify({ jsonrpc: "2.0", id: null, error: { code: -32001, message: "缺少或无效的瑶叶密钥（Authorization: Bearer <密钥>）" } }));
     let raw = "";
     for await (const c of req) { raw += c; if (raw.length > 2e6) return send(413, "{}"); }
     let msg;
@@ -318,7 +361,7 @@ function serve() {
     if (!out || (Array.isArray(out) && !out.length)) { res.writeHead(202); return res.end(); }
     send(200, JSON.stringify(out));
   }).listen(port, "0.0.0.0", () => console.error(`瑶叶远程 MCP ${VERSION}：http://0.0.0.0:${port}/mcp（${tokens.length} 个密钥）`));
-  if (!tokens.length) console.error("警告：没设 YAOYE_TOKENS，所有 /mcp 请求都会被拒绝。");
+  if (!process.env.YAOYE_KEY && !process.env.YAOYE_PASSWORD) console.error("警告：没设 YAOYE_KEY，库内容无法解密，网页自助密钥也无法验证。");
 }
 
 // ---------- 命令行 ----------

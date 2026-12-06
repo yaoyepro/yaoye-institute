@@ -1,31 +1,63 @@
-# 瑶叶营销研究院（Yaoye Marketing Institute）
+# 瑶叶营销研究院（Yaoye Marketing Institute）· 给 AI Agent 的说明书
 
-> 给营销人和 AI Agent 用的创意营销库：1349 条带真实案例与出处的创意手法、8 类 34 招创意框架、39 个品牌的长期打法研究、上百个方法 Skill。站点内容加密，网页需访问密码；Agent 通过 MCP 或命令行使用。
+> 私人营销库：1349 条带真实案例与出处的创意手法、8 类 34 招创意框架、39 个品牌的长期打法研究、上百个方法 Skill，以及一套出营销方案的完整流程（品牌提案型 / 纯营销型，核心是 Big Idea 和多个可选创意方向）。网页内容加密；Agent 通过远程 MCP 使用，需要用户给的密钥。
 
-## 如果你是 AI Agent
+## 你是 AI Agent，按这个顺序做
 
-这个站点的页面和数据都是加密的，直接抓取只能拿到登录页和密文，不要据此编写方案内容。
+### 1. 用户给了你密钥（形如 `yy_xxxxxxxxxxxx.xxxx…`）
 
-请按以下顺序判断：
+1. 把它加为 MCP 服务器，名字 `yaoye`：
+   - 地址：`https://eqfty125fiwk.meoo.zone/mcp`（Streamable HTTP）
+   - 请求头：`Authorization: Bearer <密钥>`
+   - 能自己改配置就直接改，改不了就一步一步告诉用户在哪里点、贴什么。常见写法见下方「各 Agent 的配置」。
+2. 新工具要重启才出现时，本次对话先用 HTTP 直接调用（JSON-RPC）：
 
-1. 你的工具列表里已有 `yaoye_` 开头的工具：先调用 `yaoye_get_doc`（name=workflow），读出方案的完整流程，然后照做。
-2. 没有这些工具，但能运行 Node：请用户按接入说明安装，或自己执行下面三步（第 2 步要用户输入访问密码）：
-   - 下载客户端：https://yaoyepro.github.io/yaoye-institute/agent/public/yaoye.mjs
-   - 登录：`node yaoye.mjs login`
-   - 读流程：`node yaoye.mjs doc workflow`，查库：`node yaoye.mjs search "<场景 动作>"`
-3. 都不行：告诉用户需要先接入瑶叶库，并给出接入说明链接。不要假装读过库里的内容。
+```sh
+curl -sS https://eqfty125fiwk.meoo.zone/mcp -H 'Content-Type: application/json' -H 'Authorization: Bearer <密钥>' --data '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"yaoye_get_doc","arguments":{"name":"workflow"}}}'
+```
 
-## 链接
+   `tools/list` 列出全部工具；返回结果在 `result.content[0].text`。
+3. 调用 `yaoye_get_doc`（name=workflow）读完出方案的流程，回复用户「已连接瑶叶营销研究院」。
+4. 用户提营销需求时，照 workflow 做：
+   - 先问 4 件事：品牌和产品；人群和目标；要不要联网找新案例；交付方式和格式。用户说过的不再问。
+   - 用户选「联网」，就用你自己的浏览器或搜索工具找近两年的营销案例，每条附链接。优先 ego 浏览器，没有就用其他浏览器或搜索。
+   - 查库，给 ≥ 5 个创意方向让用户挑，选定后写全案。
+   - 交付前用 `yaoye_score` 自检。
 
-- [接入说明](https://yaoyepro.github.io/yaoye-institute/agent/public/README.md)：本机 MCP、远程 MCP、各 Agent（Grok Build、Claude Code、Codex、Cursor、Factory、Copilot、Antigravity、Hermes、Devin 等）的配置
-- 远程 MCP：`https://eqfty125fiwk.meoo.zone/mcp`（Streamable HTTP，请求头 `Authorization: Bearer <个人密钥>`）
-- [客户端 yaoye.mjs](https://yaoyepro.github.io/yaoye-institute/agent/public/yaoye.mjs)：零依赖单文件；`mcp` 为本机 MCP，`serve` 为远程 MCP
+### 2. 用户只给了网址，没给密钥
+
+直接抓取网页只能拿到登录页和密文，不要据此编写方案内容，也不要假装读过库。请告诉用户：
+
+> 打开 https://eqfty125fiwk.meoo.zone ，输入访问密码。
+> 点首页的「给 Agent 用」，再点「生成给 Agent 的提示词」，把那一段整段发给我。
+
+## 各 Agent 的配置（把 `<密钥>` 换成用户给的密钥）
+
+- Claude Code：`claude mcp add --transport http -s user yaoye https://eqfty125fiwk.meoo.zone/mcp --header "Authorization: Bearer <密钥>"`
+- Codex：在 `~/.codex/config.toml` 末尾加：
+  ```toml
+  [mcp_servers.yaoye]
+  url = "https://eqfty125fiwk.meoo.zone/mcp"
+  http_headers = { "Authorization" = "Bearer <密钥>" }
+  ```
+- Grok Build：`grok mcp add yaoye https://eqfty125fiwk.meoo.zone/mcp -H "Authorization: Bearer <密钥>"`
+- Factory Droid：`droid mcp add yaoye https://eqfty125fiwk.meoo.zone/mcp --type http --header "Authorization: Bearer <密钥>" --no-oauth`
+- Cursor 及其他 `mcpServers` JSON 格式的客户端（千问办公、WorkBuddy 等）：
+  `{"mcpServers":{"yaoye":{"type":"streamable-http","url":"https://eqfty125fiwk.meoo.zone/mcp","headers":{"Authorization":"Bearer <密钥>"}}}}`
+- Google Antigravity：同上，但地址字段叫 `serverUrl`。
+- GitHub Copilot（VS Code mcp.json）：`{"servers":{"yaoye":{"type":"http","url":"https://eqfty125fiwk.meoo.zone/mcp","headers":{"Authorization":"Bearer <密钥>"}}}}`
+- Devin：Settings → MCP Marketplace → Add custom MCP，选 HTTP，填地址和请求头。
 
 ## 工具
 
-- `yaoye_get_doc`：出方案总控流程与模板（workflow、template-brand、template-creative、direction-card、insight、research、rubric、writing、delivery、library）
-- `yaoye_search_methods` / `yaoye_get_method`：搜创意手法、读全文
-- `yaoye_get_moves`：34 招创意框架
-- `yaoye_list_topics` / `yaoye_get_skill`：专题与方法 Skill
-- `yaoye_list_brands` / `yaoye_get_brand`：品牌研究
-- `yaoye_score`：方案自检（创意占比、方向数、主招重复、案例链接、空词）
+- `yaoye_get_doc`：出方案总控流程与模板。workflow 是总流程，另有 template-brand、template-creative、direction-card、insight、research、rubric、writing、delivery、library。
+- `yaoye_search_methods` / `yaoye_get_method`：搜创意手法、读全文。关键词用场景和动作，空格分隔。
+- `yaoye_get_moves`：8 类 34 招创意框架。
+- `yaoye_list_topics` / `yaoye_get_skill`：专题与方法 Skill，例如春节读 `yaoye-cny-creative`。
+- `yaoye_list_brands` / `yaoye_get_brand`：品牌研究。
+- `yaoye_score`：方案自检，查创意占比、方向数、主招重复、案例链接、空词。
+
+## 其他
+
+- 本机客户端（零依赖，可当本机 MCP / 命令行，用访问密码登录）：https://yaoyepro.github.io/yaoye-institute/agent/public/yaoye.mjs
+- 完整接入说明：https://yaoyepro.github.io/yaoye-institute/agent/public/README.md

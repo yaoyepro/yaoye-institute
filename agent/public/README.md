@@ -9,12 +9,20 @@
 - **9 个 `yaoye_` 工具**：搜 1349 条创意手法、读 34 招创意框架、读 39 个品牌研究和方法 Skill、给方案自检打分。
 - **总控 Skill `yaoye-proposal`**：从 brief 到方向卡再到全案的完整流程，以及两套模板。A 品牌提案型要求创意 ≥ 50%，B 纯营销型要求创意 ≥ 70%。
 
+## 最省事：复制一段话发给 Agent（推荐）
+
+1. 打开 <https://eqfty125fiwk.meoo.zone>，输入访问密码。
+2. 点首页「给 Agent 用」，再点「生成给 Agent 的提示词」，复制「直接发给 Agent」那一段。
+3. 整段发给你的 Agent（Claude Code、Codex、Cursor、Grok、千问办公……）。它会自己接上远程 MCP，读出方案流程，回复「已连接瑶叶营销研究院」。
+
+之后直接说需求就行。不用下载 Skill，不用装 Node。弹窗里也有各 Agent 的手动配置，密钥已经填好，可以直接复制。
+
 ## 选一种接法
 
 | 接法 | 适合 | 要什么 |
 | --- | --- | --- |
-| **本机 MCP**（推荐） | 装在自己电脑上的 Agent：Grok Build、Claude Code、Codex、Cursor、Factory、Copilot、Antigravity、Hermes、WorkBuddy | Node 18+，访问密码 |
-| **远程 MCP** | 云端 Agent（Devin、网页版助手），或不想装 Node 的人 | 远程地址 + 个人密钥（向瑶叶要） |
+| **本机 MCP** | 装在自己电脑上的 Agent：Grok Build、Claude Code、Codex、Cursor、Factory、Copilot、Antigravity、Hermes、WorkBuddy | Node 18+，访问密码 |
+| **远程 MCP** | 云端 Agent（Devin、网页版助手），或不想装 Node 的人 | 远程地址 + 密钥（网站「给 Agent 用」里自助生成，或向瑶叶要） |
 | **只用命令行 + Skill** | 不支持 MCP 的 Agent | Node 18+，访问密码 |
 
 ## 本机：三步
