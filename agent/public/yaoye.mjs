@@ -304,7 +304,7 @@ function serve() {
   http.createServer(async (req, res) => {
     const u = new URL(req.url, "http://x");
     const send = (code, body, type = "application/json; charset=utf-8") => { res.writeHead(code, { "content-type": type, "cache-control": "no-store" }); res.end(body); };
-    if (req.method === "GET" && u.pathname === "/health") return send(200, JSON.stringify({ ok: true, version: VERSION }));
+    if (req.method === "GET" && u.pathname === "/health") return send(200, JSON.stringify({ ok: true, version: VERSION, key: !!(process.env.YAOYE_KEY || process.env.YAOYE_PASSWORD), tokens: tokens.length }));
     if (req.method === "GET" && (u.pathname === "/" || u.pathname === "/llms.txt")) return send(200, guide(), "text/plain; charset=utf-8");
     if (u.pathname !== "/mcp") return send(404, JSON.stringify({ error: "not found" }));
     if (req.method !== "POST") { res.writeHead(405, { allow: "POST" }); return res.end(); }

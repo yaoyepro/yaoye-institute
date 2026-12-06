@@ -69,15 +69,15 @@ node ~/.yaoye/yaoye.mjs login
 
 | 项 | 值 |
 | --- | --- |
-| 地址 | 向瑶叶索取（形如 `https://<服务>/mcp`） |
+| 地址 | `https://eqfty125fiwk.meoo.zone/mcp` |
 | 传输 | Streamable HTTP |
-| 鉴权 | 请求头 `Authorization: Bearer <个人密钥>` |
+| 鉴权 | 请求头 `Authorization: Bearer <个人密钥>`（向瑶叶索取，每人一把，可单独吊销） |
 
 例：
 
 ```bash
-grok mcp add yaoye https://<服务>/mcp -H "Authorization: Bearer <个人密钥>"
-claude mcp add --transport http yaoye https://<服务>/mcp --header "Authorization: Bearer <个人密钥>"
+grok mcp add yaoye https://eqfty125fiwk.meoo.zone/mcp -H "Authorization: Bearer <个人密钥>"
+claude mcp add --transport http yaoye https://eqfty125fiwk.meoo.zone/mcp --header "Authorization: Bearer <个人密钥>"
 ```
 
 Devin：Settings → MCP Marketplace → Add custom MCP，类型选 HTTP，填地址和请求头。

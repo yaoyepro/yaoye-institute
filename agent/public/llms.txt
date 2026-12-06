@@ -18,6 +18,7 @@
 ## 链接
 
 - [接入说明](https://yaoyepro.github.io/yaoye-institute/agent/public/README.md)：本机 MCP、远程 MCP、各 Agent（Grok Build、Claude Code、Codex、Cursor、Factory、Copilot、Antigravity、Hermes、Devin 等）的配置
+- 远程 MCP：`https://eqfty125fiwk.meoo.zone/mcp`（Streamable HTTP，请求头 `Authorization: Bearer <个人密钥>`）
 - [客户端 yaoye.mjs](https://yaoyepro.github.io/yaoye-institute/agent/public/yaoye.mjs)：零依赖单文件；`mcp` 为本机 MCP，`serve` 为远程 MCP
 
 ## 工具
